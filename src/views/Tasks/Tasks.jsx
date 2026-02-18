@@ -29,6 +29,10 @@ const Tasks = () => {
         status: 'Pending'
     });
 
+    // Delete Modal State
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [taskToDelete, setTaskToDelete] = useState(null);
+
     const location = useLocation();
     const user = JSON.parse(localStorage.getItem('user'));
     const isAdmin = user?.role === 'admin';
@@ -89,16 +93,22 @@ const Tasks = () => {
         }
     };
 
-    const handleDelete = async (id) => {
+    const handleDelete = (id) => {
         if (!isAdmin) return;
-        if (window.confirm('Are you sure you want to delete this task?')) {
-            try {
-                await taskService.deleteTask(id);
-                fetchData();
-                if (selectedTask?.id === id) setSelectedTask(null);
-            } catch (err) {
-                alert('Error deleting task');
-            }
+        setTaskToDelete(id);
+        setShowDeleteModal(true);
+    };
+
+    const confirmDelete = async () => {
+        if (!taskToDelete) return;
+        try {
+            await taskService.deleteTask(taskToDelete);
+            fetchData();
+            if (selectedTask?.id === taskToDelete) setSelectedTask(null);
+            setShowDeleteModal(false);
+            setTaskToDelete(null);
+        } catch (err) {
+            alert('Error deleting task');
         }
     };
 
@@ -509,6 +519,52 @@ const Tasks = () => {
                     </div>
                 </div>
             )}
+
+            {/* Delete Confirmation Modal */}
+            {showDeleteModal && (
+                <div className="fixed inset-0 z-[60] overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+                    <div className="flex items-center justify-center min-h-screen px-4 text-center sm:p-0">
+                        <div 
+                            className="fixed inset-0 bg-black/30 backdrop-blur-sm transition-opacity" 
+                            onClick={() => setShowDeleteModal(false)}
+                        ></div>
+
+                        <div className="relative inline-block align-bottom bg-white rounded-3xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full p-8">
+                            <div className="absolute top-5 right-5">
+                                <button 
+                                    onClick={() => setShowDeleteModal(false)}
+                                    className="bg-black rounded-full p-1 text-white hover:bg-gray-800 transition-colors"
+                                >
+                                    <X size={14} strokeWidth={3} />
+                                </button>
+                            </div>
+                            
+                            <div className="text-center mt-2">
+                                <h3 className="text-2xl font-bold text-gray-900 mb-3">Delete this task?</h3>
+                                <p className="text-gray-400 font-medium text-sm mb-8 leading-relaxed">
+                                    This action cannot be undone. The task will be permanently removed.
+                                </p>
+                            </div>
+
+                            <div className="flex gap-4 justify-center">
+                                <button
+                                    onClick={() => setShowDeleteModal(false)}
+                                    className="flex-1 px-6 py-3.5 bg-gray-50 text-gray-900 font-bold rounded-xl hover:bg-gray-100 transition-colors text-sm"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={confirmDelete}
+                                    className="flex-1 px-6 py-3.5 bg-red-500 text-white font-bold rounded-xl hover:bg-red-600 transition-colors shadow-lg shadow-red-200 text-sm"
+                                >
+                                    Delete Task
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
         </div>
     );
 };
